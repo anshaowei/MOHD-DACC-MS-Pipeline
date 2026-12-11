@@ -1,0 +1,49 @@
+# MOHD mass spectrometry processing configuration. See README.md for every key.
+# Relative paths are resolved from workdir. Set qc_per_batch from each batch's
+# acquisition schedule.
+
+workdir: "."
+run_name: B1-12
+output_dir: results/{run_name}
+random_state: 42        # Random seed for the correction model.
+n_jobs: 10
+
+imputation:
+  threshold: 0.001
+  fraction: 0.5
+
+random_forest:
+  n_estimators: 100
+  max_depth: null
+  min_samples_leaf: 1
+  min_samples_split: 2
+  max_features: 1.0
+
+qc:
+  figure_dpi: 300
+  sites: [CCH, CKD, EXP, LEO, MOM, UIC]
+  feature_plots: false  # one drift plot per feature; slow with many features
+
+lipidomics:
+  batch_join: outer
+  data_dir: jobs/B1-12/lipidomics/integration      # one folder per batch (B1, B2, ...) with the Skyline exports
+  metadata: jobs/B1-12/metadata/MOHD_L_B1-12_metadata.csv
+  exclude_features: config/Lipids_to_exclude.csv
+  qc_per_batch: {default: 7, B8: 8}
+  drop_top_contributors: {pc1: 0, pc2: 0}
+
+metabolomics:
+  batch_join: inner
+  data_dir: jobs/B1-12/metabolomics/integration    # one folder per batch (B1, B2, ...) with the Skyline exports
+  metadata: jobs/B1-12/metadata/MOHD_B1-18_metadata.csv   # shared by both modes
+  pos:
+    qc_per_batch: {default: 7}
+    drop_top_contributors: {pc1: 2, pc2: 2}
+  neg:
+    qc_per_batch: {default: 7, B12: 8}
+    drop_top_contributors: {pc1: 2, pc2: 2}
+  combine:
+    metadata: jobs/B1-12/metadata/MOHD_B1-12_metadata.csv   # only selects the samples shown in the PCA
+    internal_standard_pattern: U13
+    drop_top_contributors: {pc1: 2, pc2: 3}
+    correlation_threshold: 0.95
